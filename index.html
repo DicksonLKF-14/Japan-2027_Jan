@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="北陸東京行程" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='56'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <title>2027.01.18 - 01.23 日本北陸＋東京冬日自駕行程地圖</title>
+
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      overflow: hidden;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 280px;
+    }
+
+    /* Custom subtle scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Hide scrollbar for horizontal day tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Leaflet custom marker styling */
+    .custom-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.28);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .custom-pin:hover,
+    .custom-pin.active-pin {
+      transform: rotate(-45deg) scale(1.16);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.38);
+      z-index: 1000 !important;
+    }
+    .custom-pin-inner {
+      transform: rotate(45deg);
+      font-size: 15px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pin-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      transform: rotate(45deg);
+    }
+
+    /* Leaflet popup customization */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      border: 1px solid #e2e8f0;
+    }
+    .leaflet-popup-content {
+      margin: 0;
+      width: 270px !important;
+    }
+    .leaflet-popup-close-button {
+      color: #ffffff !important;
+      top: 8px !important;
+      right: 8px !important;
+      font-size: 18px !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Active stop card highlight */
+    .stop-card-active {
+      border-color: #38bdf8 !important;
+      background-color: #f0f9ff !important;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.18);
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-slate-800 select-none md:select-auto">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white px-4 py-3 shadow-md z-30 flex-shrink-0">
+    <div class="max-w-full mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Dates -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-lg flex-shrink-0">
+          ❄️
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight truncate">
+            日本北陸＋東京冬日自駕行程地圖
+          </h1>
+          <div class="flex items-center gap-2 text-xs text-sky-200/90">
+            <span>📅 2027.01.18 – 01.23 (6日5夜)</span>
+            <span class="hidden sm:inline text-slate-500">|</span>
+            <span class="hidden sm:inline text-slate-300">富山 · 金澤 · 白川鄉 · 東京</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Badges & Budget Button -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="hidden xl:flex items-center gap-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-full px-3 py-1.5 text-slate-200">
+          <span>✈️ 國泰 + ANA</span>
+          <span class="text-slate-600">|</span>
+          <span>🚗 Nippon Rent a Car</span>
+          <span class="text-slate-600">|</span>
+          <span>🏨 4 間酒店</span>
+        </div>
+
+        <button id="btnBudget" type="button"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 px-3 py-1.5 rounded-xl transition shadow-sm cursor-pointer">
+          <span>💰</span>
+          <span>預算總覽</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content: Split Screen -->
+  <main class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
+
+    <!-- Left Sidebar (Desktop: 390px, Mobile: Collapsible Drawer) -->
+    <aside id="sidebar"
+      class="w-full md:w-[390px] lg:w-[410px] bg-white border-r border-slate-200 flex flex-col z-20 transition-all duration-300 ease-in-out
+             fixed md:static bottom-0 left-0 right-0 h-[58vh] md:h-full rounded-t-2xl md:rounded-none shadow-2xl md:shadow-none">
+
+      <!-- Mobile Drawer Handle -->
+      <div id="mobileHandle" class="md:hidden flex flex-col items-center pt-2 pb-1 cursor-pointer border-b border-slate-100">
+        <div class="w-10 h-1.5 bg-slate-300 rounded-full mb-1"></div>
+        <span id="mobileHandleText" class="text-[11px] font-medium text-slate-500">點擊收合／展開行程清單</span>
+      </div>
+
+      <!-- Day Filter Tabs -->
+      <div class="p-3 border-b border-slate-200 bg-slate-50/80 flex-shrink-0">
+        <div id="dayTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Optimization Alerts Banner (Collapsible) -->
+      <div class="border-b border-amber-200/80 bg-amber-50/90 flex-shrink-0">
+        <button id="toggleAlerts" type="button"
+          class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-amber-100/60 transition cursor-pointer">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-600 text-sm">⚠️</span>
+            <span class="text-xs font-bold text-amber-900">行程優化提醒 (3 項重點)</span>
+          </div>
+          <svg id="alertChevron" class="w-4 h-4 text-amber-700 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <div id="alertsContent" class="px-3.5 pb-3 space-y-2 text-xs text-amber-950/90">
+          <div class="flex items-start gap-2 bg-white/70 rounded-lg p-2 border border-amber-200/60">
+            <span class="font-bold text-amber-600">1.</span>
+            <p><strong class="text-amber-900">Kanigoya 蟹小屋公休調整：</strong>Day 3 (星期三) 公休，已自動調整至 <strong>Day 4 (星期四)</strong> 中午順路食蟹。</p>
+          </div>
+          <div class="flex items-start gap-2 bg-white/70 rounded-lg p-2 border border-amber-200/60">
+            <span class="font-bold text-amber-600">2.</span>
+            <p><strong class="text-amber-900">Day 4 還車趕機：</strong>16:30 還車趕 17:55 富山→羽田 ANA 航班，建議確認係咪<strong>機場還車</strong>，或者提早至 <strong>15:30–16:00</strong> 還車。</p>
+          </div>
+          <div class="flex items-start gap-2 bg-white/70 rounded-lg p-2 border border-amber-200/60">
+            <span class="font-bold text-amber-600">3.</span>
+            <p><strong class="text-amber-900">Day 6 早機離境：</strong>08:50 成田早機 (CX509)，建議搭 <strong>05:40 或 06:00</strong> 京成 Skyliner 前往 T2。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline List -->
+      <div id="timelineContainer" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 bg-slate-50/50">
+        <!-- Injected by JS -->
+      </div>
+    </aside>
+
+    <!-- Right Interactive Map -->
+    <section class="flex-1 relative h-full w-full bg-slate-200">
+      <div id="map" class="w-full h-full z-10"></div>
+
+      <!-- Top-Right Map Action Buttons -->
+      <div class="absolute top-3 right-3 z-[400] flex flex-col sm:flex-row items-end sm:items-center gap-2">
+        <a id="btnOpenGoogleMaps" href="https://www.google.com/maps/dir/35.7720,140.3929/36.7015,137.2132/36.5609,136.6582/36.2564,136.9066/36.8586,136.9886/35.7131,139.7790"
+          target="_blank" rel="noopener noreferrer" title="用官方 Google Maps 開啟當前路線"
+          class="bg-slate-900/95 hover:bg-slate-800 text-white border border-slate-700 shadow-md rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <span>📍</span>
+          <span>Google Maps 開啟路線</span>
+        </a>
+
+        <!-- Fit All / Reset View Button -->
+        <button id="btnResetView" type="button" title="重置地圖視角"
+          class="bg-white/95 hover:bg-white text-slate-700 border border-slate-200 shadow-md rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <span>🗺️</span>
+          <span>縮放至當前行程</span>
+        </button>
+      </div>
+
+      <!-- Route Legend Overlay -->
+      <div class="absolute bottom-4 md:bottom-5 right-3 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200/90 shadow-lg rounded-xl p-3 text-xs max-w-[215px]">
+        <div class="font-bold text-slate-800 mb-2 flex items-center justify-between">
+          <span>路線圖例</span>
+          <span class="text-[10px] font-normal text-slate-400">點擊標記睇詳情</span>
+        </div>
+        <div class="space-y-1.5 text-slate-600">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-0 border-t-2 border-dashed border-blue-600 inline-block flex-shrink-0"></span>
+            <span>🚄 新幹線 / 鐵路</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-0 border-t-[3px] border-solid border-orange-500 inline-block flex-shrink-0"></span>
+            <span>🚗 自駕路線 (按日分色)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-0 border-t-[3px] border-dotted border-purple-600 inline-block flex-shrink-0"></span>
+            <span>✈️ 國內線航班</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Floating Toggle Button (when drawer is collapsed) -->
+      <button id="mobileOpenBtn" type="button"
+        class="hidden md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[450] bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2">
+        <span>📋 展開行程清單</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Budget Summary Modal -->
+  <div id="budgetModal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-fade-in">
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">💰</span>
+          <div>
+            <h2 class="text-base font-bold">已確認預算總覽</h2>
+            <p class="text-[11px] text-sky-200/80">2027.01.18 – 01.23 日本北陸＋東京</p>
+          </div>
+        </div>
+        <button id="closeBudget" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4 text-sm max-h-[72vh] overflow-y-auto custom-scroll">
+        <!-- Flights -->
+        <div class="space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">機票交通</div>
+          <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+            <div>
+              <div class="font-semibold text-slate-800">✈️ 國泰航空 (HKG ⇄ NRT)</div>
+              <div class="text-xs text-slate-500">CX450 去程 / CX509 回程</div>
+            </div>
+            <div class="font-bold text-slate-900">HKD 3,238.00</div>
+          </div>
+          <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+            <div>
+              <div class="font-semibold text-slate-800">✈️ 全日空 ANA (TOY → HND)</div>
+              <div class="text-xs text-slate-500">Day 4 17:55 富山飛羽田</div>
+            </div>
+            <div class="font-bold text-slate-900">HKD 1,158.00</div>
+          </div>
+          <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
+            <div>
+              <div class="font-semibold text-slate-800">🚗 Nippon Rent a Car</div>
+              <div class="text-xs text-slate-500">1/19 09:00 – 1/21 16:30 (含雪胎)</div>
+            </div>
+            <div class="font-bold text-slate-900">HKD 1,309.11</div>
+          </div>
+        </div>
+
+        <!-- Hotels -->
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">酒店住宿 (共 5 晚)</span>
+            <span class="text-xs font-bold text-sky-700">小計 HKD 3,610.04</span>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs border border-slate-100">
+            <div class="flex justify-between">
+              <span class="text-slate-600">Day 1 · HOTEL VISCHIO TOYAMA</span>
+              <span class="font-semibold text-slate-800">HKD 508.80</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Day 2 · OMO5 金澤片町 by 星野集團</span>
+              <span class="font-semibold text-slate-800">HKD 436.17</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Day 3 · 富山御宿野乃天然溫泉酒店</span>
+              <span class="font-semibold text-slate-800">HKD 570.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Day 4–5 · Hotel Resol Ueno (2 晚)</span>
+              <span class="font-semibold text-slate-800">HKD 2,095.07</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estimated Driving Add-ons (No Takayama) -->
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">預估自駕雜費 (唔去高山)</span>
+            <span class="text-xs font-bold text-amber-700">小計 ≈ HKD 690 – 760</span>
+          </div>
+          <div class="bg-amber-50/70 rounded-xl p-3 space-y-1.5 text-xs border border-amber-200/70">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-700">🛣️ 高速公路路費 (富山⇄金澤⇄白川鄉)</span>
+              <span class="font-semibold text-slate-900 whitespace-nowrap">¥5,630 (≈ HKD 285)</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-700">💳 ETC 卡租借 (金澤森本 IC 專用)</span>
+              <span class="font-semibold text-slate-900 whitespace-nowrap">¥330 (≈ HKD 17)</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-700">⛽ 預估油費 (約 280–300 公里)</span>
+              <span class="font-semibold text-slate-900 whitespace-nowrap">¥3,500–4,000 (≈ HKD 180–205)</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-700">🅿️ 泊車費 (白川鄉 ¥2,000 + 酒店 2 晚)</span>
+              <span class="font-semibold text-slate-900 whitespace-nowrap">¥4,000–5,000 (≈ HKD 205–255)</span>
+            </div>
+            <div class="pt-1.5 mt-1 border-t border-amber-200/70 text-[11px] text-amber-900/90 leading-snug">
+              💡 實報實銷平過買 CEP 3 日券 (¥6,100)；Day 4 走沿海國道免費。
+            </div>
+          </div>
+        </div>
+
+        <!-- Total -->
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-sky-800">已確認項目總計</div>
+              <div class="text-[11px] text-sky-600/90">機票 + 租車 + 5 晚酒店</div>
+            </div>
+            <div class="text-lg font-extrabold text-sky-900">HKD 9,315.15</div>
+          </div>
+          <div class="pt-2 border-t border-sky-200/80 flex items-center justify-between text-xs">
+            <span class="text-sky-800 font-medium">連預估自駕雜費參考總計</span>
+            <span class="font-extrabold text-sky-950">≈ HKD 10,005 – 10,075</span>
+          </div>
+          <div class="text-[10px] text-sky-700/80">
+            * 未計北陸新幹線、Skyliner、餐飲門票及香港易泊飛費用
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button id="closeBudgetBtn" type="button"
+          class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
+          關閉視窗
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ITINERARY DATA DEFINITION
+    // =========================================================================
+    const categoryMeta = {
+      '交通': { emoji: '🚄', badgeClass: 'bg-blue-100 text-blue-800 border-blue-200' },
+      '酒店': { emoji: '🏨', badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+      '美食': { emoji: '🍣', badgeClass: 'bg-rose-100 text-rose-800 border-rose-200' },
+      '景點': { emoji: '⛩️', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
+    };
+
+    const itineraryDays = [
+      {
+        day: 1,
+        date: '1/18 星期一',
+        title: '抵達與移動',
+        color: '#2563eb',
+        stops: [
+          {
+            id: 'd1-1',
+            name: '成田機場 NRT',
+            lat: 35.7720,
+            lng: 140.3929,
+            category: '交通',
+            time: '16:50 抵達',
+            note: 'CX450 抵達，過關拎行李後搭京成 Skyliner 出上野。',
+            tip: '建議喺機場或上野站買定新幹線便當上車食。'
+          },
+          {
+            id: 'd1-2',
+            name: '上野站',
+            lat: 35.7141,
+            lng: 139.7774,
+            category: '交通',
+            time: '傍晚轉車',
+            note: '轉乘北陸新幹線（光輝號／白鷹號）直達富山站。',
+            tip: '站內轉乘時間建議預留 20–30 分鐘。'
+          },
+          {
+            id: 'd1-3',
+            name: 'HOTEL VISCHIO TOYAMA',
+            lat: 36.7015,
+            lng: 137.2132,
+            category: '酒店',
+            time: '預計 21:30–22:15',
+            note: 'HKD 508.8 ✅ 位於富山站旁 MAROOT 商場樓上，落車即到。',
+            tip: '到埗時間較晏，周邊大多餐廳已關門。'
+          }
+        ],
+        routes: [
+          {
+            type: 'rail',
+            coords: [
+              [35.7720, 140.3929],
+              [35.7141, 139.7774],
+              [36.7015, 137.2132]
+            ]
+          }
+        ]
+      },
+      {
+        day: 2,
+        date: '1/19 星期二',
+        title: '金澤市區自駕',
+        color: '#ea580c',
+        stops: [
+          {
+            id: 'd2-1',
+            name: '富山站 Nippon Rent a Car 攞車',
+            lat: 36.7015,
+            lng: 137.2132,
+            category: '交通',
+            time: '09:00 取車',
+            note: '確認配備雪胎，出發揸約 1 小時前往金澤市區。',
+            tip: '冬季北陸路面易結冰，保持安全車距。'
+          },
+          {
+            id: 'd2-2',
+            name: '近江町市場 & もりもり寿し',
+            lat: 36.5718,
+            lng: 136.6565,
+            category: '美食',
+            time: '上午 / 午餐',
+            note: '必食即開生蠔、海鮮丼、高評分能登前壽司（もりもり寿し）。',
+            tip: '人氣壽司店建議提早拎籌。'
+          },
+          {
+            id: 'd2-3',
+            name: '東茶屋街',
+            lat: 36.5726,
+            lng: 136.6669,
+            category: '景點',
+            time: '下午初段',
+            note: '特色金箔小店、古色古香茶屋及手信街。',
+            tip: '大部分店舖 18:00 後關門，建議早少少行。'
+          },
+          {
+            id: 'd2-4',
+            name: '金澤21世紀美術館',
+            lat: 36.5609,
+            lng: 136.6582,
+            category: '景點',
+            time: '下午',
+            note: '星期二正常開放！著名《泳池》藝術裝置打卡點。',
+            tip: '泳池地下展區必須於當日朝早 09:00 網上搶預約。'
+          },
+          {
+            id: 'd2-5',
+            name: '兼六園',
+            lat: 36.5621,
+            lng: 136.6627,
+            category: '景點',
+            time: '黃昏前',
+            note: '日本三大名園之一，1 月限定冬季「雪吊」絕美景觀。',
+            tip: '由美術館行過去只需幾分鐘。'
+          },
+          {
+            id: 'd2-6',
+            name: 'OMO5 金澤片町 by 星野集團',
+            lat: 36.5602,
+            lng: 136.6531,
+            category: '酒店',
+            time: '晚上入住',
+            note: 'HKD 436.17 ✅ 夜晚可於片町一帶食能登牛燒肉。',
+            tip: '自駕入住記得向櫃檯查詢合作停車場優惠券。'
+          }
+        ],
+        routes: [
+          {
+            type: 'drive',
+            coords: [
+              [36.7015, 137.2132],
+              [36.5718, 136.6565],
+              [36.5726, 136.6669],
+              [36.5609, 136.6582],
+              [36.5621, 136.6627],
+              [36.5602, 136.6531]
+            ]
+          }
+        ]
+      },
+      {
+        day: 3,
+        date: '1/20 星期三',
+        title: '白川鄉合掌村',
+        color: '#16a34a',
+        stops: [
+          {
+            id: 'd3-1',
+            name: 'OMO5 金澤片町出發',
+            lat: 36.5602,
+            lng: 136.6531,
+            category: '酒店',
+            time: '早上出發',
+            note: 'Check-out 後自駕約 1 小時 15 分鐘前往白川鄉（路費 ¥1,860）。',
+            tip: '⚠️ 記得租借 ETC 卡！金澤森本 IC 為 ETC 專用閘口。'
+          },
+          {
+            id: 'd3-2',
+            name: '白川鄉 せせらぎ公園停車場 & 美食',
+            lat: 36.2564,
+            lng: 136.9066,
+            category: '景點',
+            time: '上午至下午',
+            note: '必食：Yukinko 五平餅、花水木白川、たこ焼き結章魚燒、狩人咖啡館（飛驒牛/烏龍麵）。',
+            tip: '停車場收費 ¥2,000／次、17:00 關門；Kanigoya 今日公休已改去 Day 4。'
+          },
+          {
+            id: 'd3-3',
+            name: '天守閣展望台',
+            lat: 36.2633,
+            lng: 136.9086,
+            category: '景點',
+            time: '中午 / 下午',
+            note: '俯瞰白川鄉合掌村冬日雪景全景必到打卡位。',
+            tip: '雪地斜路較滑，可搭村內接駁巴士上落。'
+          },
+          {
+            id: 'd3-5',
+            name: '富山御宿野乃天然溫泉酒店',
+            lat: 36.6904,
+            lng: 137.2111,
+            category: '酒店',
+            time: '傍晚入住',
+            note: 'HKD 570 ✅ 唔去高山，由白川鄉直接經高速返富山市（約 1 小時 15 分鐘，路費 ¥2,150）。',
+            tip: '全館榻榻米，早啲返酒店浸天然溫泉同食免費宵夜拉麵更輕鬆！'
+          }
+        ],
+        routes: [
+          {
+            type: 'drive',
+            coords: [
+              [36.5602, 136.6531],
+              [36.2564, 136.9066],
+              [36.2633, 136.9086],
+              [36.6904, 137.2111]
+            ]
+          }
+        ]
+      },
+      {
+        day: 4,
+        date: '1/21 星期四',
+        title: '海岸食蟹＋飛東京',
+        color: '#9333ea',
+        stops: [
+          {
+            id: 'd4-1',
+            name: '冰見漁港（場外市場 ひみ番屋街）',
+            lat: 36.8586,
+            lng: 136.9886,
+            category: '美食',
+            time: '06:30 開門',
+            note: '冬季限定必食「冰見寒獅魚（寒ぶり）」刺身及海鮮丼。',
+            tip: '由富山出發走沿海國道免費，車程約 50 分鐘。'
+          },
+          {
+            id: 'd4-2',
+            name: '雨晴海岸 (Option)',
+            lat: 36.8141,
+            lng: 137.0394,
+            category: '景點',
+            time: '上午順路',
+            note: '日本海岸百選！天氣好可遠眺海上立山連峰雪景。',
+            tip: '就喺冰見去新湊嘅沿海順路位置，停 20–30 分鐘打卡一流。'
+          },
+          {
+            id: 'd4-3',
+            name: '新湊 Kanigoya（かに小屋）',
+            lat: 36.7834,
+            lng: 137.0906,
+            category: '美食',
+            time: '中午預約制',
+            note: '¥6,900 紅楚蟹 1 小時放題（已由公休嘅 Day 3 改至星期四）。',
+            tip: '必須提前預約！通常 12:00 報到睇午市拍賣，13:30–14:30 食蟹。'
+          },
+          {
+            id: 'd4-4',
+            name: '富山機場 TOY（還車＋內陸機）',
+            lat: 36.6483,
+            lng: 137.1875,
+            category: '交通',
+            time: '16:30 還車 / 17:55 起飛',
+            note: 'ANA 內陸機 TOY → HND（17:55–19:00，HKD 1,158 ✅）。',
+            tip: '⚠️ 確認係機場還車！若富山站還車建議提早至 15:30–16:00。'
+          },
+          {
+            id: 'd4-5',
+            name: '羽田機場 HND',
+            lat: 35.5494,
+            lng: 139.7798,
+            category: '交通',
+            time: '19:00 抵達',
+            note: '落機後搭東京單軌電車或京急線前往上野（約 35–40 分鐘）。',
+            tip: '國內線唔使過海關，拎完行李即可出市區。'
+          },
+          {
+            id: 'd4-6',
+            name: 'Hotel Resol Ueno',
+            lat: 35.7131,
+            lng: 139.7790,
+            category: '酒店',
+            time: '晚上入住 (連住 2 晚)',
+            note: 'HKD 2,095.07 ✅（2 晚總計）鄰近 JR 上野站及京成上野站。',
+            tip: '夜晚可喺阿美橫丁一帶食宵夜或行藥妝。'
+          }
+        ],
+        routes: [
+          {
+            type: 'drive',
+            coords: [
+              [36.6904, 137.2111],
+              [36.8586, 136.9886],
+              [36.8141, 137.0394],
+              [36.7834, 137.0906],
+              [36.6483, 137.1875]
+            ]
+          },
+          {
+            type: 'flight',
+            coords: [
+              [36.6483, 137.1875],
+              [35.5494, 139.7798]
+            ]
+          },
+          {
+            type: 'rail',
+            coords: [
+              [35.5494, 139.7798],
+              [35.7131, 139.7790]
+            ]
+          }
+        ]
+      },
+      {
+        day: 5,
+        date: '1/22 星期五',
+        title: '東京自由行',
+        color: '#e11d48',
+        stops: [
+          {
+            id: 'd5-1',
+            name: 'Path（招牌荷蘭鬆餅）',
+            lat: 35.6673,
+            lng: 139.6903,
+            category: '美食',
+            time: '08:00 開門',
+            note: '星期五正常營業！人氣必食火腿芝士荷蘭鬆餅配楓糖漿。',
+            tip: '建議 07:00–07:15 到場掃碼排隊取籌，食完順路行原宿／表參道／涉谷。'
+          },
+          {
+            id: 'd5-2',
+            name: 'Hotel Resol Ueno（續住）',
+            lat: 35.7131,
+            lng: 139.7790,
+            category: '酒店',
+            time: '晚上休息',
+            note: '整理行李準備翌朝早機返港。',
+            tip: '建議今晚提前完成國泰 Online Check-in。'
+          }
+        ],
+        routes: [
+          {
+            type: 'rail',
+            coords: [
+              [35.7131, 139.7790],
+              [35.6673, 139.6903]
+            ]
+          }
+        ]
+      },
+      {
+        day: 6,
+        date: '1/23 星期六',
+        title: '早機返香港',
+        color: '#0284c7',
+        stops: [
+          {
+            id: 'd6-1',
+            name: '京成上野站（搭 Skyliner）',
+            lat: 35.7116,
+            lng: 139.7741,
+            category: '交通',
+            time: '05:40 / 06:00 開出',
+            note: '由 Hotel Resol Ueno 步行約 5–8 分鐘即到京成上野站。',
+            tip: '⚠️ 05:40 班次 06:22 到 T2；06:00 班次 06:41 到 T2。'
+          },
+          {
+            id: 'd6-2',
+            name: '成田機場 NRT（T2 離境）',
+            lat: 35.7720,
+            lng: 140.3929,
+            category: '交通',
+            time: '08:50 起飛 (CX509)',
+            note: '國泰 CX509 08:50 – 13:25 飛返香港（易泊飛轉機停車場取車返澳門）。',
+            tip: '國際線建議最遲 06:50 前抵達櫃檯寄艙。'
+          }
+        ],
+        routes: [
+          {
+            type: 'rail',
+            coords: [
+              [35.7131, 139.7790],
+              [35.7116, 139.7741],
+              [35.7720, 140.3929]
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. MAP INITIALIZATION & BASE LAYERS (GOOGLE MAPS + GSI FALLBACK)
+    // =========================================================================
+    const map = L.map('map', {
+      center: [36.35, 138.2],
+      zoom: 7,
+      zoomControl: false
+    });
+
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+    // Base Tile Layers (No API Key Required)
+    const googleStreets = L.tileLayer(
+      'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=zh-TW',
+      {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }
+    );
+
+    const googleHybrid = L.tileLayer(
+      'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=zh-TW',
+      {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }
+    );
+
+    const gsiPale = L.tileLayer(
+      'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+      {
+        maxZoom: 18,
+        attribution: '&copy; 國土地理院 (GSI Japan)'
+      }
+    );
+
+    googleStreets.addTo(map);
+
+    // Auto-fallback to GSI Pale if Google tiles fail to load
+    let tileErrorCount = 0;
+    let fallbackActivated = false;
+    googleStreets.on('tileerror', () => {
+      tileErrorCount += 1;
+      if (tileErrorCount >= 4 && !fallbackActivated) {
+        fallbackActivated = true;
+        map.removeLayer(googleStreets);
+        gsiPale.addTo(map);
+      }
+    });
+
+    L.control.layers(
+      {
+        '🗺️ Google Maps (中文)': googleStreets,
+        '🛰️ Google 衛星混合圖': googleHybrid,
+        '🇯🇵 日本國土地理院 (淺色)': gsiPale
+      },
+      null,
+      { position: 'topleft' }
+    ).addTo(map);
+
+    // Feature groups for markers & routes
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    const markerLayerGroup = L.layerGroup().addTo(map);
+
+    // Application state
+    let activeDay = 'all'; // 'all' or 1..6
+    let activeStopId = null;
+    const markersById = {};
+
+    // =========================================================================
+    // 3. SAFE MAP BOUNDS HELPER
+    // =========================================================================
+    function safeFitBounds(latLngs, animate = true) {
+      if (!latLngs || latLngs.length === 0) return;
+      try {
+        map.invalidateSize(false);
+        const size = map.getSize();
+        if (!size || size.x <= 0 || size.y <= 0) return;
+
+        if (latLngs.length === 1) {
+          map.setView(latLngs[0], 13, { animate });
+          return;
+        }
+
+        const bounds = L.latLngBounds(latLngs);
+        if (!bounds.isValid()) return;
+
+        const padX = Math.min(50, Math.floor(size.x * 0.12));
+        const padY = Math.min(50, Math.floor(size.y * 0.12));
+
+        map.fitBounds(bounds, {
+          padding: [padY, padX],
+          maxZoom: 14,
+          animate
+        });
+      } catch (err) {
+        console.warn('safeFitBounds fallback:', err);
+      }
+    }
+
+    // =========================================================================
+    // 4. GOOGLE MAPS EXTERNAL ROUTE LINK BUILDER
+    // =========================================================================
+    function updateGoogleMapsRouteLink(daysToRender) {
+      const linkEl = document.getElementById('btnOpenGoogleMaps');
+      if (!linkEl) return;
+
+      const coords = [];
+      daysToRender.forEach((d) => {
+        d.stops.forEach((s) => {
+          const pair = `${s.lat},${s.lng}`;
+          if (coords[coords.length - 1] !== pair) {
+            coords.push(pair);
+          }
+        });
+      });
+
+      // Limit waypoints to keep URL compact (Google Maps supports ~10 stops cleanly)
+      const sampled = coords.length > 10
+        ? coords.filter((_, idx) => idx === 0 || idx === coords.length - 1 || idx % 2 === 0).slice(0, 10)
+        : coords;
+
+      if (sampled.length > 0) {
+        linkEl.href = `https://www.google.com/maps/dir/${sampled.join('/')}`;
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDER DAY FILTER TABS
+    // =========================================================================
+    function renderDayTabs() {
+      const container = document.getElementById('dayTabs');
+      if (!container) return;
+
+      const tabs = [
+        { id: 'all', label: '全部行程', color: '#0f172a' },
+        ...itineraryDays.map((d) => ({
+          id: d.day,
+          label: `Day ${d.day}`,
+          color: d.color
+        }))
+      ];
+
+      container.innerHTML = tabs.map((tab) => {
+        const isActive = activeDay === tab.id;
+        return `
+          <button type="button" data-day="${tab.id}"
+            class="day-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer border
+            ${isActive
+              ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'}">
+            ${tab.id !== 'all' ? `<span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${tab.color}"></span>` : ''}
+            <span>${tab.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.day-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-day');
+          activeDay = val === 'all' ? 'all' : Number(val);
+          activeStopId = null;
+          renderDayTabs();
+          renderMapAndSidebar(true);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. RENDER MAP MARKERS, ROUTES & SIDEBAR TIMELINE
+    // =========================================================================
+    function createPinIcon(color, emoji, orderNum) {
+      return L.divIcon({
+        className: 'custom-pin-wrapper',
+        html: `
+          <div class="custom-pin" style="background:${color};">
+            <div class="custom-pin-inner">${emoji}</div>
+            <span class="pin-badge">${orderNum}</span>
+          </div>
+        `,
+        iconSize: [34, 34],
+        iconAnchor: [17, 34],
+        popupAnchor: [0, -34]
+      });
+    }
+
+    function renderMapAndSidebar(shouldFitBounds = true) {
+      routeLayerGroup.clearLayers();
+      markerLayerGroup.clearLayers();
+      Object.keys(markersById).forEach((k) => delete markersById[k]);
+
+      const daysToRender = activeDay === 'all'
+        ? itineraryDays
+        : itineraryDays.filter((d) => d.day === activeDay);
+
+      const allBoundsCoords = [];
+      const timelineContainer = document.getElementById('timelineContainer');
+      let sidebarHtml = '';
+
+      daysToRender.forEach((dayObj) => {
+        // Draw routes for this day
+        dayObj.routes.forEach((route) => {
+          let style = {
+            color: dayObj.color,
+            weight: 4,
+            opacity: 0.85
+          };
+
+          if (route.type === 'rail') {
+            style = {
+              color: '#2563eb',
+              weight: 3.5,
+              opacity: 0.85,
+              dashArray: '8, 7'
+            };
+          } else if (route.type === 'flight') {
+            style = {
+              color: '#9333ea',
+              weight: 3.5,
+              opacity: 0.9,
+              dashArray: '3, 7'
+            };
+          }
+
+          L.polyline(route.coords, style).addTo(routeLayerGroup);
+          route.coords.forEach((pt) => allBoundsCoords.push(pt));
+        });
+
+        // Sidebar Day Header
+        sidebarHtml += `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1 pt-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${dayObj.color}"></span>
+                <h2 class="text-xs font-extrabold text-slate-900 tracking-wide">
+                  Day ${dayObj.day} · ${dayObj.date}
+                </h2>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">
+                ${dayObj.title}
+              </span>
+            </div>
+        `;
+
+        // Draw markers & sidebar cards for each stop
+        dayObj.stops.forEach((stop, index) => {
+          const meta = categoryMeta[stop.category] || { emoji: '📍', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' };
+          const orderNum = index + 1;
+
+          allBoundsCoords.push([stop.lat, stop.lng]);
+
+          const popupHtml = `
+            <div>
+              <div class="px-3.5 py-2.5 text-white" style="background:${dayObj.color}">
+                <div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">
+                  Day ${dayObj.day} · ${dayObj.date} · ${stop.time}
+                </div>
+                <div class="text-sm font-bold leading-snug mt-0.5 pr-4">
+                  ${meta.emoji} ${stop.name}
+                </div>
+              </div>
+              <div class="p-3.5 space-y-2 bg-white text-xs text-slate-700">
+                <p class="leading-relaxed">${stop.note}</p>
+                ${stop.tip ? `
+                  <div class="bg-amber-50 border border-amber-200/80 rounded-lg p-2 text-[11px] text-amber-900 leading-snug">
+                    <strong>💡 貼士：</strong>${stop.tip}
+                  </div>
+                ` : ''}
+                <div class="pt-1 flex justify-end">
+                  <a href="https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}"
+                    target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-lg transition">
+                    <span>📍</span>
+                    <span>喺 Google Maps 開啟</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const marker = L.marker([stop.lat, stop.lng], {
+            icon: createPinIcon(dayObj.color, meta.emoji, orderNum)
+          })
+            .bindPopup(popupHtml, { maxWidth: 280 })
+            .addTo(markerLayerGroup);
+
+          marker.on('click', () => {
+            highlightStop(stop.id, false);
+          });
+
+          markersById[stop.id] = marker;
+
+          // Sidebar Stop Card
+          sidebarHtml += `
+            <div data-stop-id="${stop.id}"
+              class="stop-card bg-white border border-slate-200/90 hover:border-sky-300 rounded-xl p-3 transition cursor-pointer shadow-2xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full text-[10px] font-bold text-white flex items-center justify-center flex-shrink-0"
+                    style="background:${dayObj.color}">${orderNum}</span>
+                  <h3 class="text-xs sm:text-[13px] font-bold text-slate-900 truncate">${stop.name}</h3>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border flex-shrink-0 ${meta.badgeClass}">
+                  ${meta.emoji} ${stop.category}
+                </span>
+              </div>
+              <div class="mt-1.5 pl-7 space-y-1">
+                <div class="text-[11px] font-semibold text-slate-500">🕒 ${stop.time}</div>
+                <p class="text-xs text-slate-600 leading-relaxed">${stop.note}</p>
+                ${stop.tip ? `
+                  <div class="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200/70 rounded-lg px-2 py-1 mt-1 leading-snug">
+                    💡 ${stop.tip}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        });
+
+        sidebarHtml += `</div>`;
+      });
+
+      if (timelineContainer) {
+        timelineContainer.innerHTML = sidebarHtml;
+
+        timelineContainer.querySelectorAll('.stop-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const stopId = card.getAttribute('data-stop-id');
+            highlightStop(stopId, true);
+          });
+        });
+      }
+
+      updateGoogleMapsRouteLink(daysToRender);
+
+      if (shouldFitBounds) {
+        safeFitBounds(allBoundsCoords, true);
+      }
+    }
+
+    // =========================================================================
+    // 7. BIDIRECTIONAL SYNC: HIGHLIGHT STOP & FLY TO MARKER
+    // =========================================================================
+    function highlightStop(stopId, flyToMarker = true) {
+      activeStopId = stopId;
+
+      document.querySelectorAll('.stop-card').forEach((el) => {
+        if (el.getAttribute('data-stop-id') === stopId) {
+          el.classList.add('stop-card-active');
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+          el.classList.remove('stop-card-active');
+        }
+      });
+
+      const marker = markersById[stopId];
+      if (marker && flyToMarker) {
+        try {
+          map.invalidateSize(false);
+          const latLng = marker.getLatLng();
+          map.flyTo(latLng, Math.max(map.getZoom(), 13), {
+            duration: 0.75
+          });
+          marker.openPopup();
+        } catch (err) {
+          console.warn('flyTo fallback:', err);
+          marker.openPopup();
+        }
+
+        // On small mobile screens, collapse drawer slightly so user sees the popup
+        if (window.innerWidth < 768) {
+          setMobileDrawerCollapsed(true);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. UI CONTROLS: ALERTS, BUDGET MODAL, MOBILE DRAWER & RESET VIEW
+    // =========================================================================
+    // Collapsible Optimization Alerts
+    const toggleAlertsBtn = document.getElementById('toggleAlerts');
+    const alertsContent = document.getElementById('alertsContent');
+    const alertChevron = document.getElementById('alertChevron');
+    let alertsExpanded = true;
+
+    if (toggleAlertsBtn && alertsContent && alertChevron) {
+      toggleAlertsBtn.addEventListener('click', () => {
+        alertsExpanded = !alertsExpanded;
+        alertsContent.classList.toggle('hidden', !alertsExpanded);
+        alertChevron.style.transform = alertsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+      });
+    }
+
+    // Reset View Button
+    const btnResetView = document.getElementById('btnResetView');
+    if (btnResetView) {
+      btnResetView.addEventListener('click', () => {
+        const daysToRender = activeDay === 'all'
+          ? itineraryDays
+          : itineraryDays.filter((d) => d.day === activeDay);
+        const coords = [];
+        daysToRender.forEach((d) => d.stops.forEach((s) => coords.push([s.lat, s.lng])));
+        safeFitBounds(coords, true);
+      });
+    }
+
+    // Budget Modal
+    const btnBudget = document.getElementById('btnBudget');
+    const budgetModal = document.getElementById('budgetModal');
+    const closeBudget = document.getElementById('closeBudget');
+    const closeBudgetBtn = document.getElementById('closeBudgetBtn');
+
+    function openBudgetModal() {
+      if (!budgetModal) return;
+      budgetModal.classList.remove('hidden');
+      budgetModal.classList.add('flex');
+    }
+
+    function closeBudgetModal() {
+      if (!budgetModal) return;
+      budgetModal.classList.add('hidden');
+      budgetModal.classList.remove('flex');
+    }
+
+    if (btnBudget) btnBudget.addEventListener('click', openBudgetModal);
+    if (closeBudget) closeBudget.addEventListener('click', closeBudgetModal);
+    if (closeBudgetBtn) closeBudgetBtn.addEventListener('click', closeBudgetModal);
+    if (budgetModal) {
+      budgetModal.addEventListener('click', (e) => {
+        if (e.target === budgetModal) closeBudgetModal();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeBudgetModal();
+    });
+
+    // Mobile Drawer Toggle
+    const sidebar = document.getElementById('sidebar');
+    const mobileHandle = document.getElementById('mobileHandle');
+    const mobileOpenBtn = document.getElementById('mobileOpenBtn');
+    let mobileCollapsed = false;
+
+    function setMobileDrawerCollapsed(collapsed) {
+      if (!sidebar || !mobileOpenBtn) return;
+      mobileCollapsed = collapsed;
+      if (collapsed) {
+        sidebar.classList.add('translate-y-full');
+        mobileOpenBtn.classList.remove('hidden');
+      } else {
+        sidebar.classList.remove('translate-y-full');
+        mobileOpenBtn.classList.add('hidden');
+      }
+      setTimeout(() => map.invalidateSize(false), 320);
+    }
+
+    if (mobileHandle) {
+      mobileHandle.addEventListener('click', () => {
+        setMobileDrawerCollapsed(!mobileCollapsed);
+      });
+    }
+    if (mobileOpenBtn) {
+      mobileOpenBtn.addEventListener('click', () => {
+        setMobileDrawerCollapsed(false);
+      });
+    }
+
+    // =========================================================================
+    // 9. INITIAL BOOTSTRAP
+    // =========================================================================
+    renderDayTabs();
+    renderMapAndSidebar(false);
+
+    window.addEventListener('load', () => {
+      const coords = [];
+      itineraryDays.forEach((d) => d.stops.forEach((s) => coords.push([s.lat, s.lng])));
+      safeFitBounds(coords, false);
+    });
+
+    window.addEventListener('resize', () => {
+      map.invalidateSize(false);
+      if (window.innerWidth >= 768 && sidebar && mobileOpenBtn) {
+        sidebar.classList.remove('translate-y-full');
+        mobileOpenBtn.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
